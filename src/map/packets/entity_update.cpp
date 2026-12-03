@@ -467,9 +467,11 @@ void CEntityUpdatePacket::updateWith(CBaseEntity* PEntity, ENTITYUPDATE type, ui
 
     if (PEntity->objtype == TYPE_TRUST)
     {
-        // Special spawn animation
-        // This also allows trusts to be despawned
-        ref<uint8>(0x28) |= 0x45;
+        // TrustFlag (0x01) and PetFlag (0x40) on every update.
+        // PetNewFlag (0x04, the summon effect) is set above, only on the spawn packet sent while the trust is
+        // being summoned (spawnAnimation stays Special until CZoneEntities::InsertTRUST). Retail sends 0x41 to
+        // anyone who meets a trust that is already out, so the client does not replay the summon effect.
+        ref<uint8>(0x28) |= 0x41;
     }
 
     // Set look data
