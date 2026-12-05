@@ -214,6 +214,13 @@ void IPCClient::handleMessage_CharZone(const IPP& ipp, const ipc::CharZone& mess
 
     auto session = networking_.sessions().getSessionByCharId(message.charId);
 
+    // A logged out session waiting for C2S 0x00D can't take this login
+    if (session && session->isLoggedOut())
+    {
+        networking_.sessions().destroySession(session);
+        session = nullptr;
+    }
+
     if (session) // Update in case of edge case
     {
         session->tapLastUpdate();

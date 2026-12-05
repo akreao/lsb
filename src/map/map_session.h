@@ -85,6 +85,9 @@ struct MapSession
     // Loaded, and long enough ago that S2C 0x00B can't catch the client mid-load
     auto canZoneOut() const -> bool;
 
+    // S2C 0x00B for a logout has gone out, and the session only stays to resend it until the client's C2S 0x00D
+    auto isLoggedOut() const -> bool;
+
     // A plaintext C2S 0x00A this session must not take
     auto isStaleLogin(uint16 seq, const IPP& from) const -> bool;
 

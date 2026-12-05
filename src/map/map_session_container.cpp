@@ -268,6 +268,13 @@ void MapSessionContainer::cleanupSessions(IPP mapIPP)
 
                     sessions_.erase(it++);
                 }
+                else if (map_session_data->isLoggedOut())
+                {
+                    // Logged out: 0x00B went out and its row is gone, but the client's 0x00D never came
+                    ShowDebugFmt("map_cleanup: logged out session {} (charid {}) closed without 0x00D", map_session_data->client_ipp.toString(), map_session_data->charID);
+
+                    sessions_.erase(it++);
+                }
                 else
                 {
                     ShowWarningFmt("map_cleanup: session {} (charid {}) timed out without a character, closing", map_session_data->client_ipp.toString(), map_session_data->charID);
@@ -361,8 +368,9 @@ void MapSessionContainer::destroySession(MapSession* map_session_data)
 
     ShowDebugFmt("Closing session for {}", map_session_data->client_ipp.toString());
 
-    // clear accounts_sessions if character is logging out (not when zoning)
-    if (map_session_data->shuttingDown == 1)
+    // clear accounts_sessions if character is logging out (not when zoning).
+    // Once 0x00B has gone out the row is already gone, and the char may have logged in again.
+    if (map_session_data->shuttingDown == 1 && map_session_data->PChar)
     {
         db::preparedStmt("DELETE FROM accounts_sessions WHERE charid = ?", map_session_data->charID);
     }

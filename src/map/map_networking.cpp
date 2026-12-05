@@ -159,6 +159,12 @@ void MapNetworking::handle_incoming_packet(ByteSpan buffer, const IPP& ipp)
             // client already got 0x00B
             if (hasZoneOutReply(PBuff.data(), size))
             {
+                // A logout's 0x00D is the session's last datagram
+                if (PSession->isLoggedOut())
+                {
+                    mapSessions_.destroySession(PSession);
+                }
+
                 return;
             }
 
@@ -203,12 +209,6 @@ void MapNetworking::handle_incoming_packet(ByteSpan buffer, const IPP& ipp)
 
         std::swap(PBuff, PSession->server_packet_data);
         std::swap(size, PSession->server_packet_size);
-    }
-
-    // If client is logging out, close it once its 0x00B has gone out
-    if (PSession->shuttingDown == 1 && PSession->PChar == nullptr)
-    {
-        mapSessions_.destroySession(PSession);
     }
 }
 
@@ -300,6 +300,21 @@ auto MapNetworking::recv_parse(uint8* buff, size_t* buffsize, MapSession*& PSess
 
         const auto packetCharID = loginPacket.UniqueNo;
         const auto loginSeq     = ref<uint16>(buff, 0);
+
+        // A logged out session only waits to resend 0x00B, so a new login replaces it
+        if (PSession != nullptr && PSession->isLoggedOut())
+        {
+            mapSessions_.destroySession(PSession);
+            PSession = nullptr;
+        }
+
+        if (PSession == nullptr)
+        {
+            if (auto* existing = mapSessions_.getSessionByCharId(packetCharID); existing != nullptr && existing->isLoggedOut())
+            {
+                mapSessions_.destroySession(existing);
+            }
+        }
 
         // client may zone in from a new address, find the session by char instead
         if (PSession == nullptr)
@@ -764,8 +779,8 @@ auto MapNetworking::send_parse(uint8* buff, size_t* buffsize, MapSession* PSessi
         }
         else
         {
-            // This probably isn't necessary - the session should be deleted shortly.
-            db::preparedStmt("UPDATE accounts_sessions SET client_port = 0, last_zoneout_time = NOW() WHERE charid = ?", PSession->charID);
+            // The char is logged out now. The session stays to resend 0x00B until the client's 0x00D or a timeout.
+            db::preparedStmt("DELETE FROM accounts_sessions WHERE charid = ?", PSession->charID);
         }
     }
 
