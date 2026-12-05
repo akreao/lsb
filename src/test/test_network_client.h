@@ -108,6 +108,7 @@ private:
     void pushRecvStatus(uint8 status);
     void deriveKey();
     void zoneOut();
+    void logOut();
 
     MapNetworking& networking_;
     MockSocket&    socket_;
@@ -128,4 +129,5 @@ private:
     std::vector<Received> received_{};
     std::array<uint8, 4>  recvStatus_{};
     bool                  pendingZoneOut_{};
+    bool                  pendingLogOut_{};
 };

@@ -130,7 +130,7 @@ auto MapSessionContainer::getSessionByChar(CCharEntity* PChar) -> MapSession*
     const auto it = std::ranges::find_if(sessions_,
                                          [&](const auto& entry)
                                          {
-                                             return entry.second->PChar->id == PChar->id;
+                                             return entry.second->PChar && entry.second->PChar->id == PChar->id;
                                          });
 
     return it != sessions_.end() ? it->second.get() : nullptr;
@@ -168,7 +168,8 @@ auto MapSessionContainer::getSessionByAccountId(uint32 accountId) -> MapSession*
     const auto it = std::ranges::find_if(sessions_,
                                          [&](const auto& entry)
                                          {
-                                             return entry.second->accountID == accountId;
+                                             // A logged out session has nothing left to protect
+                                             return entry.second->accountID == accountId && !entry.second->isLoggedOut();
                                          });
 
     return it != sessions_.end() ? it->second.get() : nullptr;

@@ -154,6 +154,11 @@ void MapNetworking::handle_incoming_packet(ByteSpan buffer, const IPP& ipp)
                 send_parse(PBuff.data(), &size, PSession, UsePreviousKey::No);
             }
         }
+        else if (decryptCount == 0)
+        {
+            // No char to answer for
+            return;
+        }
         else if (decryptCount == 1 && PSession->blowfish.status == BLOWFISH_PENDING_ZONE)
         {
             // client already got 0x00B
@@ -301,14 +306,16 @@ auto MapNetworking::recv_parse(uint8* buff, size_t* buffsize, MapSession*& PSess
         const auto packetCharID = loginPacket.UniqueNo;
         const auto loginSeq     = ref<uint16>(buff, 0);
 
-        // A logged out session only waits to resend 0x00B, so a new login replaces it
-        if (PSession != nullptr && PSession->isLoggedOut())
+        // A logged out session only waits to resend 0x00B, so a login the lobby has set up replaces it
+        const auto hasPendingLogin = mapSessions_.getPendingSessionByCharId(packetCharID) != nullptr;
+
+        if (PSession != nullptr && PSession->isLoggedOut() && (hasPendingLogin || PSession->charID != packetCharID))
         {
             mapSessions_.destroySession(PSession);
             PSession = nullptr;
         }
 
-        if (PSession == nullptr)
+        if (PSession == nullptr && hasPendingLogin)
         {
             if (auto* existing = mapSessions_.getSessionByCharId(packetCharID); existing != nullptr && existing->isLoggedOut())
             {

@@ -95,4 +95,51 @@ describe('Zone-out', function()
         player.network:zoneIn()
         assert(player:getZoneID() == xi.zone.EAST_RONFAURE)
     end)
+
+    it('resends a lost logout S2C 0x00B until the client answers with C2S 0x00D', function()
+        player:leaveGame()
+
+        -- Every reply is lost until the server has sent 0x00B and let the char go
+        for _ = 1, 10 do
+            xi.test.world:tick()
+            player.network:exchange({ dropReply = true })
+
+            if player.network:hasSentZoneOut() then
+                break
+            end
+        end
+
+        assert(player.network:hasSentZoneOut(), 'S2C 0x00B never went out')
+        assert(player.network:mode() == 'ingame')
+
+        -- The client never saw the logout and still sends under the old key
+        player.network:exchange()
+        assert(player.network:mode() == 'loggedout', string.format('Client is %s', player.network:mode()))
+
+        local datagrams = zoneOutDatagrams(player)
+        assert(#datagrams == 1, string.format('The client got %u S2C 0x00B', #datagrams))
+        assert(datagrams[1] == '00B', string.format('The resent S2C 0x00B datagram was %s', datagrams[1]))
+
+        -- Its 0x00D ended the session
+        assert(not player.network:hasSentZoneOut(), 'The session outlived C2S 0x00D')
+    end)
+
+    it('closes a logged out session that never gets C2S 0x00D on the usual timeout', function()
+        player:leaveGame()
+
+        for _ = 1, 10 do
+            xi.test.world:tick()
+            player.network:exchange({ dropReply = true })
+
+            if player.network:hasSentZoneOut() then
+                break
+            end
+        end
+
+        assert(player.network:hasSentZoneOut(), 'S2C 0x00B never went out')
+
+        -- The client is gone without a word
+        assert(not player.network:isLinkDeadAfter(xi.settings.map.MAX_TIME_LASTUPDATE + 1))
+        assert(not player.network:hasSentZoneOut(), 'The logged out session never timed out')
+    end)
 end)
