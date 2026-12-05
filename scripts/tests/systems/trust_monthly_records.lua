@@ -11,7 +11,7 @@ describe('Monthly Deeds records', function()
         local packet = ffi.new('uint8_t[8]')
         packet[0x04] = record % 0x100
         packet[0x05] = math.floor(record / 0x100)
-        player.packets:send(0x10C, packet, ffi.sizeof(packet))
+        player.packets:send(0x10C, packet, assert(ffi.sizeof(packet)))
         assert(player:hasEminenceRecord(record), string.format('record %d was not taken', record))
     end
 
