@@ -176,7 +176,7 @@ describe('Trust Ascension', function()
         it('answers 0x0C6 with 0x08F', function()
             player.packets:clear()
             local packet = ffi.new('uint8_t[4]')
-            player.packets:send(0x0C6, packet, ffi.sizeof(packet))
+            player.packets:send(0x0C6, packet, assert(ffi.sizeof(packet)))
 
             assert(countPackets(player, 0x08F) == 1, 'expected one 0x08F')
         end)
@@ -284,7 +284,7 @@ describe('Trust Ascension slot records', function()
         local packet = ffi.new('uint8_t[8]')
         packet[0x04] = record % 0x100
         packet[0x05] = math.floor(record / 0x100)
-        player.packets:send(0x10C, packet, ffi.sizeof(packet))
+        player.packets:send(0x10C, packet, assert(ffi.sizeof(packet)))
         assert(player:hasEminenceRecord(record), string.format('record %d was not taken', record))
     end
 
@@ -366,7 +366,7 @@ describe('Trust Ascension effects', function()
             local packet = ffi.new('uint8_t[16]')
             packet[4]    = 1 -- Tank
             packet[5]    = 4 -- Celestite (Defense)
-            player.packets:send(0x0C5, packet, ffi.sizeof(packet))
+            player.packets:send(0x0C5, packet, assert(ffi.sizeof(packet)))
         end
 
         player:gotoZone(xi.zone.EAST_RONFAURE)

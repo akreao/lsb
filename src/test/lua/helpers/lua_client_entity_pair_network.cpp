@@ -326,6 +326,9 @@ auto CLuaClientEntityPairNetwork::isLinkDeadAfter(const uint32 seconds) const ->
     auto& networking = parent_->engine()->networking();
     networking.sessions().cleanupSessions(networking.ipp());
 
+    // The cleanup may have freed the session
+    parent_->refreshEntity();
+
     const auto* PChar = parent_->testChar()->entity();
     return PChar != nullptr && PChar->isLinkDead;
 }

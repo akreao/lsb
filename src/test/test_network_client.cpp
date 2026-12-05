@@ -469,6 +469,12 @@ void TestNetworkClient::readDatagram(const std::vector<uint8>& bytes, const Logi
         pendingZoneOut_ = false;
         zoneOut();
     }
+
+    if (pendingLogOut_)
+    {
+        pendingLogOut_ = false;
+        logOut();
+    }
 }
 
 void TestNetworkClient::onSubPacket(const uint8* data, const uint16 sync, const uint16 datagramSeq, const LoginFaults& faults)
@@ -527,7 +533,8 @@ void TestNetworkClient::onSubPacket(const uint8* data, const uint16 sync, const 
         }
         else if (state == kLogoutLogout)
         {
-            mode_ = Mode::LoggedOut;
+            mode_          = Mode::LoggedOut;
+            pendingLogOut_ = true;
         }
         else
         {
@@ -570,6 +577,15 @@ void TestNetworkClient::deriveKey()
     }
 
     blowfish_init(reinterpret_cast<int8*>(key_.hash), 16, key_.P, key_.S[0]);
+}
+
+void TestNetworkClient::logOut()
+{
+    // A logout ends the session with the same single 0x00D under the old key
+    outgoing_.clear();
+    queue(makeSubPacket(std::to_underlying(GP_CLI_COMMAND_NETEND::packetId), sizeof(GP_CLI_COMMAND_NETEND)));
+    sendDatagram();
+    outgoing_.clear();
 }
 
 void TestNetworkClient::zoneOut()
